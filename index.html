@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Price Tag Generator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #0f172a;
+      --accent-hover: #1e293b;
+      --danger: #dc2626;
+      --tag-bg: #ffffff;
+      --tag-border: #111827;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Controls */
+    .sidebar {
+      width: 380px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: 100vh;
+      overflow-y: auto;
+      position: sticky;
+      top: 0;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 4px 0;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #d1d5db; }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .item-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Preview Canvas */
+    .main {
+      flex: 1;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .toolbar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 12mm;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: max-content;
+      gap: 8mm;
+      align-content: start;
+    }
+
+    .sheet.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .sheet.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .sheet.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    /* Price Tag Styles */
+    .price-tag {
+      border: 2px solid var(--tag-border);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 110px;
+      background: var(--tag-bg);
+      page-break-inside: avoid;
+      break-inside: avoid;
+      position: relative;
+    }
+
+    .tag-store {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .tag-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 4px 0;
+      line-height: 1.25;
+      color: #111827;
+    }
+
+    .tag-sku {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-family: monospace;
+    }
+
+    .tag-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #d1d5db;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .tag-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .tag-unit {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Theme Variations */
+    .theme-modern .price-tag {
+      border: 1px solid #cbd5e1;
+      border-top: 6px solid #0f172a;
+      border-radius: 8px;
+    }
+    .theme-sale .price-tag {
+      border: 2px solid #dc2626;
+    }
+    .theme-sale .tag-price {
+      color: #dc2626;
+    }
+    .theme-minimal .price-tag {
+      border: 1px dashed #9ca3af;
+      border-radius: 0;
+    }
+
+    @media print {
+      body { background: #fff; display: block; }
+      .sidebar, .toolbar { display: none !important; }
+      .main { padding: 0; }
+      .sheet {
+        box-shadow: none;
+        width: 100%;
+        padding: 8mm;
+        margin: 0;
+      }
+      @page {
+        size: A4;
+        margin: 6mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div>
+      <h1>Price Tag Generator</h1>
+      <p class="subtitle">Offline printable shelf & product labels</p>
+    </div>
+
+    <div class="card">
+      <h2>Store & Layout Settings</h2>
+      <label>
+        Store / Header Name
+        <input type="text" id="storeName" placeholder="e.g., KOSGAME / MY STORE" />
+      </label>
+      <div class="row">
+        <label>
+          Currency
+          <select id="currency">
+            <option value="Rp ">Rp (IDR)</option>
+            <option value="RM ">RM (MYR)</option>
+            <option value="$">$ (USD/SGD)</option>
+            <option value="€">€ (EUR)</option>
+          </select>
+        </label>
+        <label>
+          Columns (A4)
+          <select id="columns">
+            <option value="cols-2">2 Columns</option>
+            <option value="cols-3" selected>3 Columns</option>
+            <option value="cols-4">4 Columns</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        Tag Style
+        <select id="theme">
+          <option value="theme-classic">Classic Border</option>
+          <option value="theme-modern" selected>Modern Top Accent</option>
+          <option value="theme-sale">Promo / Sale Red</option>
+          <option value="theme-minimal">Minimal Cut-Line</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>Add Product Tag</h2>
+      <label>
+        Product Name
+        <input type="text" id="prodName" placeholder="e.g., Wireless Mouse RGB" />
+      </label>
+      <div class="row">
+        <label>
+          Price
+          <input type="text" id="prodPrice" placeholder="150.000" />
+        </label>
+        <label>
+          Unit / Note
+          <input type="text" id="prodUnit" placeholder="/ pcs" />
+        </label>
+      </div>
+      <div class="row">
+        <label>
+          SKU / Code (Optional)
+          <input type="text" id="prodSku" placeholder="SKU-001" />
+        </label>
+        <label>
+          Copies
+          <input type="number" id="prodQty" value="1" min="1" max="60" />
+        </label>
+      </div>
+      <button class="btn-primary" id="addBtn">+ Add to Sheet</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Saved Items (<span id="itemCount">0</span>)</h2>
+        <button class="btn-danger" id="clearBtn">Clear All</button>
+      </div>
+      <div class="item-list" id="itemList"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <span style="font-size:0.9rem; color:var(--muted);">A4 Print Preview — Auto-saved locally in your browser</span>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-secondary" id="sampleBtn">Load Sample Items</button>
+        <button class="btn-primary" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+    </div>
+
+    <div class="sheet cols-3 theme-modern" id="sheet"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'price_tag_generator_v1';
+
+    let state = {
+      storeName: 'MY STORE',
+      currency: 'Rp ',
+      columns: 'cols-3',
+      theme: 'theme-modern',
+      items: [
+        { id: 1, name: 'Mechanical Keyboard 75%', price: '450.000', unit: '/ unit', sku: 'KB-7501', qty: 3 },
+        { id: 2, name: 'USB-C Braided Cable 2M', price: '45.000', unit: '/ pcs', sku: 'CB-200', qty: 3 },
+        { id: 3, name: 'Desk Mat XXL Minimalist', price: '120.000', unit: '/ pcs', sku: 'DM-900', qty: 3 }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = { ...state, ...JSON.parse(saved) };
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function render() {
+      document.getElementById('storeName').value = state.storeName;
+      document.getElementById('currency').value = state.currency;
+      document.getElementById('columns').value = state.columns;
+      document.getElementById('theme').value = state.theme;
+
+      const sheet = document.getElementById('sheet');
+      sheet.className = `sheet ${state.columns} ${state.theme}`;
+      sheet.innerHTML = '';
+
+      const list = document.getElementById('itemList');
+      list.innerHTML = '';
+      document.getElementById('itemCount').textContent = state.items.length;
+
+      state.items.forEach((item) => {
+        // Sidebar row
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <div class="item-info">
+            <strong>${escapeHtml(item.name)}</strong>
+            <span class="item-meta">${escapeHtml(state.currency + item.price)} ${escapeHtml(item.unit)} · ${item.qty}x</span>
+          </div>
+          <button class="btn-danger" onclick="removeItem(${item.id})">Remove</button>
+        `;
+        list.appendChild(row);
+
+        // Printable tags
+        for (let i = 0; i < item.qty; i++) {
+          const tag = document.createElement('div');
+          tag.className = 'price-tag';
+          tag.innerHTML = `
+            <div>
+              ${state.storeName ? `<div class="tag-store">${escapeHtml(state.storeName)}</div>` : ''}
+              <div class="tag-name">${escapeHtml(item.name)}</div>
+              ${item.sku ? `<div class="tag-sku">${escapeHtml(item.sku)}</div>` : ''}
+            </div>
+            <div class="tag-footer">
+              <div class="tag-price">${escapeHtml(state.currency + item.price)}</div>
+              <div class="tag-unit">${escapeHtml(item.unit)}</div>
+            </div>
+          `;
+          sheet.appendChild(tag);
+        }
+      });
+
+      saveState();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.removeItem = function(id) {
+      state.items = state.items.filter(i => i.id !== id);
+      render();
+    };
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      const name = document.getElementById('prodName').value.trim();
+      const price = document.getElementById('prodPrice').value.trim();
+      const unit = document.getElementById('prodUnit').value.trim();
+      const sku = document.getElementById('prodSku').value.trim();
+      const qty = Math.max(1, Math.min(60, parseInt(document.getElementById('prodQty').value, 10) || 1));
+
+      if (!name || !price) {
+        alert('Please enter at least a Product Name and Price.');
+        return;
+      }
+
+      state.items.push({ id: Date.now(), name, price, unit, sku, qty });
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('prodUnit').value = '';
+      document.getElementById('prodSku').value = '';
+      document.getElementById('prodQty').value = '1';
+      render();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      state.items = [];
+      render();
+    });
+
+    document.getElementById('sampleBtn').addEventListener('click', () => {
+      state.items = [
+        { id: Date.now() + 1, name: 'Mechanical Keyboard 75%', price: '450.000', unit: '/ unit', sku: 'KB-7501', qty: 3 },
+        { id: Date.now() + 2, name: 'USB-C Braided Cable 2M', price: '45.000', unit: '/ pcs', sku: 'CB-200', qty: 3 },
+        { id: Date.now() + 3, name: 'Desk Mat XXL Minimalist', price: '120.000', unit: '/ pcs', sku: 'DM-900', qty: 3 }
+      ];
+      render();
+    });
+
+    ['storeName', 'currency', 'columns', 'theme'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        state[id] = e.target.value;
+        render();
+      });
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
